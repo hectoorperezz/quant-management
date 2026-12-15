@@ -9,9 +9,12 @@ description = "Prácticas y proyecto final de Quant Portfolio Management"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "boto3>=1.45.0",
     "numpy>=1.26,<3",
     "pandas>=2.2,<4",
     "pandas-datareader>=0.11.1",
+    "pyarrow>=26.0.1",
+    "python-dotenv>=1.2.4",
     "scipy>=1.17.1",
     "statsmodels>=0.15.0",
     "yfinance>=1.7,<2",
