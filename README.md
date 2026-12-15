@@ -20,7 +20,9 @@ quant-management/
 │   ├── optimizers/          # MPT, Black-Litterman y HRP (P2-P3)
 │   └── backtest/            # Backtest fuera de muestra (P3)
 ├── notebooks/
-│   └── 01_riesgo.ipynb
+│   ├── 01_riesgo.ipynb
+│   ├── 02_mpt_factores.ipynb
+│   └── 03_bl_hrp.ipynb
 ├── tests/
 └── data/
     └── cache/              # Local; excluida de Git
@@ -165,3 +167,25 @@ uv run --locked jupyter lab notebooks/02_mpt_factores.ipynb
 
 Datos: ETF sectoriales SPDR y SPY de Yahoo Finance, retornos mensuales simples
 hasta septiembre de 2026; factores de French hasta agosto de 2026.
+
+## Práctica 3: Black-Litterman, HRP y backtest
+
+Notebook con el análisis completo:
+
+```
+uv run --locked jupyter lab notebooks/03_bl_hrp.ipynb
+```
+
+
+| Módulo                                 | Funciones                                                                                                                  |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `quantmgmt.optimizers.black_litterman` | `risk_aversion`, `implied_returns` (Π = δ Σ w_mkt), `posterior` (μ_BL y Σ_BL)                                              |
+| `quantmgmt.optimizers.hrp`             | `correlation_distance`, `cluster`, `quasi_diagonal`, `recursive_bisection`, `hrp_weights`, `inverse_volatility`, `risk_contribution` |
+| `quantmgmt.backtest.engine`            | `rebalance_dates`, `run_backtest` (ventana móvil y rebalanceo periódico), `effective_assets`                               |
+
+
+Datos: 11 ETF de renta variable y renta fija de Yahoo Finance, retornos
+diarios simples de julio de 2010 a septiembre de 2026; pesos de mercado de
+Doeswijk, Lam y Swinkels (cierre de 2012); tipo sin riesgo de French hasta
+agosto de 2026. Backtest fuera de muestra de octubre de 2013 a septiembre de
+2026, con rebalanceo trimestral y ventana de tres años.
