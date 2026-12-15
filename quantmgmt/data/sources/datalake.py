@@ -27,14 +27,24 @@ class DatalakeSource(Source):
     def __init__(self):
         self._client = None
         self._bucket = None
+        self._tramos = None
         self._columns = None
+
+    def sp500_tramos(self) -> pd.DataFrame:
+        """Cada periodo de una empresa en el S&P 500: su columna, su entrada y su salida (vacía si sigue)."""
+        columns = self._company_columns()
+        return pd.DataFrame({"column": columns["column"], "start": columns["start"], "end": self._tramos["end"]})
+
+    def _company_columns(self) -> pd.DataFrame:
+        if self._columns is None:
+            identity = self._read(IDENTITY)[["symbol", "start", "isin"]]
+            self._tramos = self._read(TRAMOS).merge(identity, on=["symbol", "start"], how="left")
+            self._columns = company_columns(self._tramos)
+        return self._columns
 
     def _fetch(
         self, tickers: list[str], start: pd.Timestamp, end: pd.Timestamp | None, kind: str
     ) -> pd.DataFrame:
-        if self._columns is None:
-            identity = self._read(IDENTITY)[["symbol", "start", "isin"]]
-            self._columns = company_columns(self._read(TRAMOS).merge(identity, on=["symbol", "start"], how="left"))
         symbols = sorted({ticker.split("@")[0] for ticker in tickers})
         with ThreadPoolExecutor(READERS) as pool:
             files = dict(zip(symbols, pool.map(lambda s: self._read(f"prices_daily/{s}.parquet"), symbols)))
@@ -44,7 +54,8 @@ class DatalakeSource(Source):
             if files[symbol].empty:
                 continue
             # Cada fila recibe la columna de su tramo; un ETF no tiene tramo y va con su ticker
-            columns = self._columns.loc[self._columns["symbol"] == symbol, ["start", "column", "end"]]
+            columns = self._company_columns()
+            columns = columns.loc[columns["symbol"] == symbol, ["start", "column", "end"]]
             rows = files[symbol].merge(columns, on="start", how="left").fillna({"column": symbol})
             rows = rows[rows["column"] == ticker]
             if not rows.empty:
