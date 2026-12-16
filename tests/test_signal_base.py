@@ -52,3 +52,18 @@ def test_assets_outside_the_universe_are_left_out():
     signal = LastPrice()({"prices": PRICES}, universe=universe)
     assert np.isnan(signal.loc[DATES[1], "C"])
     assert np.allclose(signal.loc[DATES[1], ["A", "B"]], [-0.7071, 0.7071], atol=1e-4)
+
+
+def test_universe_dated_on_the_last_business_day_still_applies():
+    # Señal en el último día natural del mes, universo en el último hábil: no se pierde ningún mes
+    universe = pd.DataFrame(True, index=pd.date_range("2020-01-31", periods=4, freq="BME"), columns=list("ABC"))
+    signal = LastPrice()({"prices": PRICES}, universe=universe)
+    assert signal.iloc[1:].notna().all().all()
+
+
+def test_groups_neutralize_and_restandardize():
+    groups = pd.Series({"A": "x", "B": "x", "C": "y"})
+    signal = LastPrice()({"prices": PRICES.assign(D=PRICES["A"] * 5)}, groups=groups.reindex(list("ABCD")).fillna("y"))
+    row = signal.iloc[1]
+    assert np.isclose(row[["A", "B"]].mean(), row[["C", "D"]].mean())   # Misma media en los dos grupos
+    assert np.isclose(row.std(), 1)

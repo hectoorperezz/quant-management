@@ -10,5 +10,5 @@ class Reversal(Signal):
     name = "reversal"
 
     def compute(self, data):
-        prices = month_end(data["prices"])
+        prices = month_end(data["total_return"])
         return -(prices / prices.shift(1) - 1)

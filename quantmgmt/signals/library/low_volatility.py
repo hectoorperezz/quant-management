@@ -14,6 +14,6 @@ class LowVolatility(Signal):
     name = "low_volatility"
 
     def compute(self, data):
-        returns = data["prices"].pct_change(fill_method=None)
+        returns = data["total_return"].pct_change(fill_method=None)
         vol = returns.rolling(WINDOW, min_periods=MIN_DAYS).std()
         return -month_end(vol)
