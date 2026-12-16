@@ -69,8 +69,13 @@ class Source(ABC):
         return _standardize(prices, tickers, start, end)
 
     def _download_all(self, tickers: list[str], start, end) -> dict[str, pd.DataFrame]:
-        """Los tres precios de la fuente, para guardarlos juntos en la caché."""
-        return {kind: self._download(tickers, start, end, kind) for kind in KINDS}
+        """Los tres precios de la fuente en el formato común, para guardarlos juntos en la caché."""
+        fetched = self._fetch_all(tickers, pd.Timestamp(start), None if end is None else pd.Timestamp(end))
+        return {kind: _standardize(prices, tickers, start, end) for kind, prices in fetched.items()}
+
+    def _fetch_all(self, tickers: list[str], start: pd.Timestamp, end: pd.Timestamp | None) -> dict[str, pd.DataFrame]:
+        """Los tres precios de la fuente. Una fuente que los saque de una sola lectura lo redefine."""
+        return {kind: self._fetch(tickers, start, end, kind) for kind in KINDS}
 
 
 def splits_after(splits: pd.Series, index: pd.DatetimeIndex) -> pd.Series:

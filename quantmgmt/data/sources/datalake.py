@@ -13,7 +13,7 @@ import boto3
 import pandas as pd
 from dotenv import find_dotenv, load_dotenv
 
-from quantmgmt.data.sources.base import Source
+from quantmgmt.data.sources.base import KINDS, Source
 
 TRAMOS = "universe/sp500_membership.parquet"
 IDENTITY = "universe/identity.parquet"
@@ -45,10 +45,14 @@ class DatalakeSource(Source):
     def _fetch(
         self, tickers: list[str], start: pd.Timestamp, end: pd.Timestamp | None, kind: str
     ) -> pd.DataFrame:
+        return self._fetch_all(tickers, start, end)[kind]
+
+    def _fetch_all(self, tickers: list[str], start: pd.Timestamp, end: pd.Timestamp | None) -> dict[str, pd.DataFrame]:
+        """Los tres precios con una sola lectura del fichero de cada ticker."""
         symbols = sorted({ticker.split("@")[0] for ticker in tickers})
         with ThreadPoolExecutor(READERS) as pool:
             files = dict(zip(symbols, pool.map(lambda s: self._read(f"prices_daily/{s}.parquet"), symbols)))
-        series = {}
+        series = {kind: {} for kind in KINDS}
         for ticker in tickers:
             symbol = ticker.split("@")[0]
             if files[symbol].empty:
@@ -59,8 +63,9 @@ class DatalakeSource(Source):
             rows = files[symbol].merge(columns, on="start", how="left").fillna({"column": symbol})
             rows = rows[rows["column"] == ticker]
             if not rows.empty:
-                series[ticker] = prices_of(rows, kind)
-        return pd.DataFrame(series, columns=tickers)
+                for kind in KINDS:
+                    series[kind][ticker] = prices_of(rows, kind)
+        return {kind: pd.DataFrame(series[kind], columns=tickers) for kind in KINDS}
 
     def _read(self, key: str) -> pd.DataFrame:
         """Parquet del bucket; vacío si no existe."""
