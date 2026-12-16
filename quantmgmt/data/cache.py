@@ -62,12 +62,21 @@ def _complete(folder: Path, meta: dict, download: Download, tickers: list[str], 
 
 
 def _splice(cached: pd.DataFrame, new: pd.DataFrame) -> pd.DataFrame:
-    """Junta lo guardado y lo nuevo. Un dividendo o un split entre descargas cambia la base de
-    los ajustados, así que lo nuevo se escala para que coincida en el último día común."""
+    """Junta lo guardado y lo nuevo, que manda en los días comunes.
+
+    Un dividendo o un split entre descargas cambia la base de los ajustados, así que lo nuevo
+    se escala para coincidir con lo guardado en el día común más alejado de los días nuevos,
+    el que menos puede haber revisado la fuente. El precio negociado no tiene base: no se escala.
+    """
+    forward = new.index.max() > cached.index.max()
     ratio = {}
     for kind in new.columns:
         common = cached[kind].dropna().index.intersection(new[kind].dropna().index)
-        ratio[kind] = cached[kind][common[-1]] / new[kind][common[-1]] if len(common) else 1.0
+        if kind == "close" or not len(common):
+            ratio[kind] = 1.0
+        else:
+            anchor = common[0] if forward else common[-1]
+            ratio[kind] = cached[kind][anchor] / new[kind][anchor]
     return (new * pd.Series(ratio)).combine_first(cached)
 
 
