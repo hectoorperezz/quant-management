@@ -14,7 +14,9 @@ def _cash_flow(quarters=QUARTERS, issuance=(-10, -10, -10, -10, -30)):
     n = len(quarters)
     return pd.DataFrame({
         "symbol": "AAA", "date": quarters, "period": ["Q1", "Q2", "Q3", "Q4", "Q1"][:n],
-        "netCommonStockIssuance": list(issuance)[:n], "commonDividendsPaid": -5.0,
+        "netCommonStockIssuance": list(issuance)[:n], "commonStockIssuance": 0.0,
+        "commonStockRepurchased": list(issuance)[:n], "commonDividendsPaid": -5.0, "netDividendsPaid": -5.0,
+        "reportedCurrency": "USD",
         "available": quarters + pd.Timedelta(days=40) + pd.Timedelta(hours=9, minutes=30),
     })
 
@@ -35,6 +37,14 @@ def test_payout_needs_four_consecutive_quarters():
     missing_june = QUARTERS.delete(1)
     payout = payout_12m(_cash_flow(missing_june, (-10, -10, -10, -30)), ["AAA"], MONTHS)
     assert payout["buybacks_12m"]["AAA"].isna().all()
+
+
+def test_zero_net_issuance_is_rebuilt_from_its_parts():
+    # El cuarto trimestre trae la emisión neta a 0, pero recompró 10
+    cash_flow = _cash_flow()
+    cash_flow.loc[3, "netCommonStockIssuance"] = 0.0
+    payout = payout_12m(cash_flow, ["AAA"], MONTHS)
+    assert payout["buybacks_12m"]["AAA"]["2021-02-28"] == 40
 
 
 def test_rows_go_to_the_company_that_had_the_ticker():

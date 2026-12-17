@@ -48,7 +48,7 @@ def to_columns(rows: pd.DataFrame, columns: list[str], date: str) -> pd.DataFram
 
 def monthly(rows: pd.DataFrame, value: str, columns: list[str], months: pd.DatetimeIndex, date: str) -> pd.DataFrame:
     """Último valor conocido a cada fin de mes, fechas × columnas."""
-    rows = rows.assign(month=rows[date] + pd.offsets.MonthEnd(0)).sort_values(date)
+    rows = rows.assign(month=rows[date] + pd.offsets.MonthEnd(0)).sort_values(date, kind="stable")
     table = rows.pivot_table(index="month", columns="column", values=value, aggfunc="last")
     return table.reindex(index=months, columns=columns)
 
@@ -58,14 +58,23 @@ def payout_12m(cash_flow: pd.DataFrame, columns: list[str], months: pd.DatetimeI
 
     Recompras netas = lo que se gasta en recomprar acciones menos lo que se
     ingresa al emitirlas (negativo si la empresa diluye). Se suman los cuatro
-    últimos trimestres; si falta alguno (los cuatro no caben en unos 9 meses
-    entre el primero y el último), el dato no vale.
+    últimos trimestres; si falta alguno, es decir, si del primero al cuarto no
+    van unos nueve meses, el dato no vale. Solo estados en dólares, como la
+    capitalización.
     """
-    q = cash_flow[cash_flow["period"].str.startswith("Q")]
+    q = cash_flow[cash_flow["period"].str.startswith("Q") & (cash_flow["reportedCurrency"] == "USD")]
     q = q.sort_values(["symbol", "date"]).drop_duplicates(["symbol", "date"]).copy()
-    q["buybacks_12m"] = -q["netCommonStockIssuance"].fillna(0)
-    q["dividends_12m"] = -q["commonDividendsPaid"].fillna(0)
+    # En algunos trimestres la emisión neta viene a 0 aunque haya recompras o emisiones: la rehacemos con sus partes
+    net = q["netCommonStockIssuance"].fillna(0)
+    parts = q["commonStockIssuance"].fillna(0) + q["commonStockRepurchased"].fillna(0)
+    q["buybacks_12m"] = -net.where(net != 0, parts)
+    # Unos pocos dividendos traen el signo cambiado o cifras imposibles (más de 100 veces el total): ahí usamos el total
+    common, total = q["commonDividendsPaid"].fillna(0), q["netDividendsPaid"].fillna(0)
+    wrong = (common > 0) | ((common.abs() > 100 * total.abs()) & (total.abs() >= 1e6))
+    q["dividends_12m"] = -common.mask(wrong, total)
     by_symbol = q.groupby("symbol")
+    # Los 12 meses no se conocen hasta que se ha publicado el último de sus trimestres, aunque se rehiciera uno anterior
+    q["available"] = by_symbol["available"].cummax()
     for name in ["buybacks_12m", "dividends_12m"]:
         q[name] = by_symbol[name].transform(lambda x: x.rolling(4).sum())
     gap = (q["date"] - by_symbol["date"].shift(3)).dt.days

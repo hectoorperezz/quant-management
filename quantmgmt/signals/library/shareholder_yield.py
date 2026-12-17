@@ -1,10 +1,9 @@
 """Shareholder yield: las empresas que devuelven más dinero al accionista rinden más.
 
 Dinero devuelto en los últimos 12 meses (dividendos más recompras netas de
-emisiones) entre la capitalización. Es la "payout yield" de Boudoukh, Michaely,
-Richardson y Roberts (2007): la rentabilidad por dividendo se queda corta porque
-hoy muchas empresas devuelven el dinero recomprando acciones, y las que emiten
-acciones restan. Las directivas recompran cuando creen que su acción está barata
+emisiones) entre la capitalización. La rentabilidad por dividendo se queda corta
+porque hoy muchas empresas devuelven el dinero recomprando acciones. Si la
+empresa emite acciones, eso resta. Las directivas recompran cuando creen que su acción está barata
 y emiten cuando la creen cara, y el mercado tarda en darse cuenta.
 
 Datos (ver quantmgmt/data/fundamentals.py), mensuales y contados desde su
