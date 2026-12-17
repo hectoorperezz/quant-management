@@ -14,15 +14,17 @@ quant-management/
 ├── .gitignore
 ├── quantmgmt/
 │   ├── __init__.py
-│   ├── data/                # Descarga y caché de precios
+│   ├── data/                # Fuentes, caché, universo y fundamentales (P4)
 │   ├── risk/                # Riesgo (P1)
 │   ├── analytics/           # Factores y atribución (P2)
 │   ├── optimizers/          # MPT, Black-Litterman y HRP (P2-P3)
-│   └── backtest/            # Backtest fuera de muestra (P3)
+│   ├── backtest/            # Backtest fuera de muestra (P3)
+│   └── signals/             # Señales y su evaluación (P4)
 ├── notebooks/
 │   ├── 01_riesgo.ipynb
 │   ├── 02_mpt_factores.ipynb
-│   └── 03_bl_hrp.ipynb
+│   ├── 03_bl_hrp.ipynb
+│   └── 04_datos_senales.ipynb
 ├── tests/
 └── data/
     └── cache/              # Local; excluida de Git
@@ -189,3 +191,32 @@ diarios simples de julio de 2010 a septiembre de 2026; pesos de mercado de
 Doeswijk, Lam y Swinkels (cierre de 2012); tipo sin riesgo de French hasta
 agosto de 2026. Backtest fuera de muestra de octubre de 2013 a septiembre de
 2026, con rebalanceo trimestral y ventana de tres años.
+
+## Práctica 4: datos y señales
+
+Notebook con el análisis completo:
+
+```
+uv run --locked jupyter lab notebooks/04_datos_senales.ipynb
+```
+
+La fuente `datalake` necesita un `.env` en la raíz con la configuración del
+bucket (plantilla en `.env.example`; la clave secreta la entregamos aparte).
+
+
+| Módulo                                | Funciones                                                                                                   |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `quantmgmt.data.sources`              | `get_source("yahoo" \| "datalake")`, cada una con `get_prices(tickers, start, end, kind)`; se registran solas |
+| `quantmgmt.data.cache`                | caché en `data/cache/` con `_meta.json`, que solo descarga lo que falta                                     |
+| `quantmgmt.data.universe`             | `sp500` (miembros del índice en cada fecha, con las empresas que salieron)                                   |
+| `quantmgmt.data.fundamentals`         | `shareholder_data` (flujos de caja y capitalización del data lake, contados desde su publicación)            |
+| `quantmgmt.signals.base`              | `Signal` (clase base con el pipeline), `get_signal`, `month_end`                                            |
+| `quantmgmt.signals.transforms`        | `winsorize`, `zscore`, `rank_normal`, `neutralize`, `lag`                                                    |
+| `quantmgmt.signals.library`           | `momentum`, `reversal`, `low_volatility`, `trend` y la propia, `shareholder_yield`; una por fichero           |
+| `quantmgmt.signals.evaluation`        | `rank_ic`, `ic_summary`, `signal_summary`, `ic_decay`, `quantile_returns`, `quantile_summary`, `rank_autocorrelation`, `signal_correlation`, `ic_correlation` |
+| `quantmgmt.signals.combine`           | `combine` (pesos iguales o dados), `ic_weights` (IC medio con ventana expansiva)                             |
+
+
+Datos: S&P 500 con su composición histórica desde enero de 2006, precios
+diarios del data lake y retornos totales mensuales de febrero de 2006 a
+noviembre de 2026; factores de French hasta octubre de 2026.
