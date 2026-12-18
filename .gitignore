@@ -12,6 +12,7 @@ htmlcov/
 # Notebooks, datos locales y sistema
 .ipynb_checkpoints/
 /data/cache/
+/apuntes
 .DS_Store
 .env
 .env.*
